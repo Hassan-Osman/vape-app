@@ -1,4 +1,4 @@
-name: Build test APK 
+name: Build test APK
 
 on:
   workflow_dispatch:
@@ -6,9 +6,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
     steps:
       - uses: actions/checkout@v4
 
@@ -21,16 +18,23 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Unpack app
+        run: unzip -q app.zip -d app
+
       - name: Install packages
+        working-directory: app
         run: npm install
 
       - name: Create Android project
+        working-directory: app
         run: npx cap add android
 
       - name: Add camera permission
+        working-directory: app
         run: sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />#' android/app/src/main/AndroidManifest.xml
 
       - name: Sync web files
+        working-directory: app
         run: npx cap sync android
 
       - name: Build APK
