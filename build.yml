@@ -4,13 +4,15 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - app.zip
+      - '*.zip'
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -21,13 +23,26 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Unpack app
-        run: unzip -q app.zip -d app
+      - name: Find the newest zip and unpack it
+        run: |
+          newest=""; newest_t=0
+          for f in *.zip; do
+            t=$(git log -1 --format=%ct -- "$f")
+            if [ "$t" -gt "$newest_t" ]; then newest_t=$t; newest="$f"; fi
+          done
+          echo "USING ZIP: $newest"
+          unzip -q "$newest" -d app
+          echo "APP VERSION: $(grep -o 'version [0-9]*' app/www/index.html | head -1)"
 
       - name: Use the fixed signing key
         run: |
-          mkdir -p ~/.android
-          cp app/debug.keystore ~/.android/debug.keystore
+          if [ -f app/debug.keystore ]; then
+            mkdir -p ~/.android
+            cp app/debug.keystore ~/.android/debug.keystore
+            echo "Fixed key installed"
+          else
+            echo "No fixed key in this zip"
+          fi
 
       - name: Install packages
         working-directory: app
